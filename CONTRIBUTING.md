@@ -28,7 +28,7 @@ This package uses [uv](https://github.com/astral-sh/uv) for dependency managemen
 
 - Increment version in main `__init__.py`
 
-- Create pull request / merge to "{{ main_branch }}"
+- Create pull request / merge to `main`
 
 - This project uses uv to publish to PyPI. This will create distribution files in the `dist/` directory.
 
