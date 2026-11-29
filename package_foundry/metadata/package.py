@@ -10,6 +10,7 @@ from package_foundry.metadata.ruff_ignored_inspection import (
     RuffFilePatternIgnoredInspection,
     RuffIgnoredInspection,
 )
+from package_foundry.metadata.test_combination import TestCombination
 
 
 @dataclasses.dataclass
@@ -40,6 +41,7 @@ class PackageMetadata:
     ruff_file_based_ignore_list: list[RuffFilePatternIgnoredInspection] = dataclasses.field(default_factory=list)
     script_executables: list[ScriptExecutable] = dataclasses.field(default_factory=list)
     gitignore_list: list[str] = dataclasses.field(default_factory=list)
+    additional_test_combinations: list[TestCombination] = dataclasses.field(default_factory=list)
 
     def __post_init__(self):
         if not self.module_name:

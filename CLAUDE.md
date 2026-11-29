@@ -41,6 +41,7 @@ package_foundry/
 ├── metadata/           # Dataclass models for package configuration
 │   ├── package.py      # PackageMetadata — central config object
 │   ├── constants.py    # Supported Python/Django versions, license enums, dev deps
+│   ├── test_combination.py  # TestCombination for additional_test_combinations
 │   └── ...             # author, maintainer, readme, executables, ruff rules
 └── templates/          # Jinja2 templates (.tpl files) rendered into target packages
     ├── pyproject.toml.tpl

@@ -189,7 +189,7 @@ line-ending = "auto"
 {% endif %}
 [tool.tox]
 requires = ["tox>=4", "tox-uv>=1.0.0"]
-env_list = [{% for django_version in supported_django_versions %}"django{{ django_version|replace(".", "") }}", {% endfor %}]
+env_list = [{% for environment in tox_environments %}"{{ environment.name }}", {% endfor %}]
 
 [tool.tox.env_run_base]
 # Django deprecation overview: https://www.djangoproject.com/download/
@@ -205,8 +205,8 @@ commands = [
     ["pytest", "--cov={{ module_name }}", "--cov-report=term", "--cov-report=xml", {% if tests_require_django %}"--ds", "{{ test_settings_module }}", {% endif %}"tests"]
 ]
 
-{% for django_version in supported_django_versions %}[tool.tox.env.django{{ django_version|replace(".", "") }}]
-commands_pre = [["uv", "pip", "install", "Django=={{ django_version }}.*"]]
+{% for environment in tox_environments %}[tool.tox.env.{{ environment.name }}]
+commands_pre = [["uv", "pip", "install", {% for requirement in environment.requirements %}"{{ requirement }}"{% if not loop.last %}, {% endif %}{% endfor %}]]
 
 {% endfor %}
 

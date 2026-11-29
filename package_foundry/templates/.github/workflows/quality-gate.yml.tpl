@@ -37,18 +37,15 @@ jobs:
         run: uv run python manage.py makemigrations --check --dry-run{% endif %}
 
   tests:
-    name: Python {% raw %}${{ matrix.python-version }}{% endraw %}, django {% raw %}${{ matrix.django-version }}{% endraw %}
+    name: Python {% raw %}${{ matrix.python-version }}, ${{ matrix.label }}{% endraw %}
     runs-on: ubuntu-24.04
     strategy:
       matrix:
-        python-version: [{% for python_version in supported_python_versions %}'{{ python_version }}', {% endfor %}]
-        django-version: [{% for django_version in supported_django_versions %}'{{ django_version|replace(".", "") }}', {% endfor %}]
-{% if unsupported_version_combinations %}
-        # Exclude Python/Django combinations that are not supported upstream.
-        exclude:{% for python_version, django_version in unsupported_version_combinations %}
-          - python-version: '{{ python_version }}'
-            django-version: {{ django_version|replace(".", "") }}{% endfor %}
-{% endif %}
+        # Every supported Python/Django combination, plus the additional test combinations
+        include:{% for job in test_jobs %}
+          - python-version: '{{ job.python }}'
+            toxenv: {{ job.toxenv }}
+            label: '{{ job.label }}'{% endfor %}
 
     steps:
       - uses: actions/checkout@v7
@@ -60,17 +57,17 @@ jobs:
         uses: astral-sh/setup-uv@v10.3.3
         with:
           # Matrix jobs that share a Python version need their own cache key, otherwise they race to save the same one
-          cache-suffix: {% raw %}${{ github.ref_type }}-${{ matrix.django-version }}{% endraw %}
+          cache-suffix: {% raw %}${{ github.ref_type }}-${{ matrix.toxenv }}{% endraw %}
       - name: Install tox
         run: uv pip install --system tox tox-uv
       - name: Run Tests
         env:
-          TOXENV: django{% raw %}${{ matrix.django-version }}{% endraw %}
+          TOXENV: {% raw %}${{ matrix.toxenv }}{% endraw %}
         run: tox
       - name: Upload coverage data
         uses: actions/upload-artifact@v7
         with:
-          name: coverage-data-{% raw %}${{ matrix.python-version }}-${{ matrix.django-version }}{% endraw %}
+          name: coverage-data-{% raw %}${{ matrix.python-version }}-${{ matrix.toxenv }}{% endraw %}
           path: '{% raw %}${{ github.workspace }}{% endraw %}/.coverage'
           include-hidden-files: true
           if-no-files-found: error

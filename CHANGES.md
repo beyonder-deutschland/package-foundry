@@ -1,5 +1,14 @@
 # Changelog
 
+**26.11.8 (unreleased)**
+* Added `additional_test_combinations`: `TestCombination(python=[...], django=[...], packages={...})` entries add
+  tox environments such as `django52-djangocms50` and CI jobs that pin package versions on top of the Python × Django
+  matrix. All pinned versions of an environment are installed in one `uv pip install`. `render-templates` stops if a
+  combination uses a Python or Django version the package does not support or pairs versions Django does not support
+* The rendered CI lists its test jobs explicitly instead of as a Python × Django product with exclusions. Job names
+  stay the same for the Python × Django jobs. The uv cache key and the coverage artifacts are named after the tox
+  environment
+
 **26.11.7 (2026-11-29)**
 * Added `has_docs` (default `True`). With `has_docs=False`, `render-templates` skips `docs/` and
   `.readthedocs.yaml`, built-in and local templates alike, and leaves files rendered earlier in place. The rendered

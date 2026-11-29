@@ -1,3 +1,4 @@
+import itertools
 import os
 import re
 import subprocess
@@ -17,6 +18,7 @@ from package_foundry.metadata.constants import (
     READTHEDOCS_PYTHON_VERSIONS,
 )
 from package_foundry.metadata.package import PackageMetadata
+from package_foundry.metadata.test_combination import TestCombination
 
 BASE_PATH = Path(__file__).parent
 TEMPLATE_PATH = BASE_PATH / "templates"
@@ -121,6 +123,140 @@ def get_unsupported_version_combinations(*, python_versions: list[str], django_v
     ]
 
 
+def get_tox_factor(*, name: str, version: str) -> str:
+    """
+    Return the tox factor for a package version, e.g. "djangocms50" for django-cms 5.0.
+
+    tox environment names, and therefore factors, may only contain letters, digits and hyphens, and the hyphen
+    separates the factors.
+    """
+    return re.sub(r"[^a-z0-9]", "", name.lower()) + version.replace(".", "")
+
+
+def validate_test_combination(
+    *,
+    combination: TestCombination,
+    python_versions: list[str],
+    django_versions: list[str],
+) -> None:
+    """
+    Abort rendering if an additional test combination asks for something the package cannot be tested with.
+
+    Its Python and Django versions have to be supported by the package and by each other, so that every rendered
+    job can install its dependencies. Every package needs at least one version, otherwise the combination would
+    silently produce no job at all.
+    """
+    if not combination.python or not combination.django or not combination.packages:
+        raise RuntimeError(
+            f"The additional test combination {combination} needs at least one Python version, one Django version "
+            f"and one package."
+        )
+    packages_without_versions = [name for name, versions in combination.packages.items() if not versions]
+    if packages_without_versions:
+        raise RuntimeError(
+            f"The additional test combination {combination} lists no version for "
+            f"{', '.join(packages_without_versions)}."
+        )
+
+    unsupported = [f"Python {version}" for version in combination.python if version not in python_versions] + [
+        f"Django {version}" for version in combination.django if version not in django_versions
+    ]
+    if unsupported:
+        raise RuntimeError(
+            f"The additional test combination {combination} uses {', '.join(unsupported)}, which "
+            f"supported_python_versions or supported_django_versions do not list. Add the version there or remove "
+            f"it from the combination."
+        )
+
+    incompatible = [
+        f"Python {python_version} with Django {django_version}"
+        for python_version in combination.python
+        for django_version in combination.django
+        if python_version not in DJANGO_PYTHON_COMPATIBILITY[django_version]
+    ]
+    if incompatible:
+        raise RuntimeError(
+            f"The additional test combination {combination} asks for {', '.join(incompatible)}, which Django does "
+            f"not support. Split the combination so that it only pairs compatible versions."
+        )
+
+
+def get_test_environments(
+    *,
+    python_versions: list[str],
+    django_versions: list[str],
+    unsupported_version_combinations: list[tuple],
+    additional_test_combinations: list[TestCombination],
+) -> tuple[list[dict], list[dict]]:
+    """
+    Return the tox environments and the CI test jobs.
+
+    The base environments test every supported Django version with the newest release of every other dependency
+    that the resolver picks. Each additional test combination adds environments that pin package versions on top,
+    e.g. "django52-djangocms50". All pinned versions of an environment are installed in one command, so installing a
+    package cannot move the pinned Django version afterwards.
+
+    Each CI job is a Python version with a tox environment. The jobs are listed explicitly instead of as a product
+    with exclusions, because GitHub merges an "include" entry into an existing job with the same Python and Django
+    version instead of adding a job.
+    """
+    environments = {
+        f"django{django_version.replace('.', '')}": {
+            "name": f"django{django_version.replace('.', '')}",
+            "label": f"django {django_version.replace('.', '')}",
+            "requirements": [f"Django=={django_version}.*"],
+        }
+        for django_version in django_versions
+    }
+    jobs = [
+        {"python": python_version, "toxenv": f"django{django_version.replace('.', '')}"}
+        for django_version in django_versions
+        for python_version in python_versions
+        if (python_version, django_version) not in unsupported_version_combinations
+    ]
+
+    for combination in additional_test_combinations:
+        validate_test_combination(
+            combination=combination,
+            python_versions=python_versions,
+            django_versions=django_versions,
+        )
+        package_versions = itertools.product(
+            *[[(name, version) for version in versions] for name, versions in combination.packages.items()]
+        )
+        for pinned_packages, django_version in itertools.product(package_versions, combination.django):
+            name = "-".join(
+                [
+                    f"django{django_version.replace('.', '')}",
+                    *[get_tox_factor(name=package, version=version) for package, version in pinned_packages],
+                ]
+            )
+            environments.setdefault(
+                name,
+                {
+                    "name": name,
+                    "label": ", ".join(
+                        [
+                            f"django {django_version.replace('.', '')}",
+                            *[f"{package} {version}" for package, version in pinned_packages],
+                        ]
+                    ),
+                    "requirements": [
+                        f"Django=={django_version}.*",
+                        *[f"{package}=={version}.*" for package, version in pinned_packages],
+                    ],
+                },
+            )
+            for python_version in combination.python:
+                job = {"python": python_version, "toxenv": name}
+                if job not in jobs:
+                    jobs.append(job)
+
+    for job in jobs:
+        job["label"] = environments[job["toxenv"]]["label"]
+    return list(environments.values()), jobs
+
+
 def get_readthedocs_python_version(*, python_versions: list[str]) -> str:
     """
     Return the newest of python_versions that Read the Docs offers as build.tools.python.
@@ -204,6 +340,12 @@ def create_rendered_file(*, template: Path | str, relative_target_path: Path | s
     metadata_dict["unsupported_version_combinations"] = get_unsupported_version_combinations(
         python_versions=metadata_dict["supported_python_versions"],
         django_versions=metadata_dict["supported_django_versions"],
+    )
+    metadata_dict["tox_environments"], metadata_dict["test_jobs"] = get_test_environments(
+        python_versions=metadata_dict["supported_python_versions"],
+        django_versions=metadata_dict["supported_django_versions"],
+        unsupported_version_combinations=metadata_dict["unsupported_version_combinations"],
+        additional_test_combinations=metadata_dict["additional_test_combinations"],
     )
     # Only the Read the Docs configuration needs it, and a package without documentation may support no Python
     # version that Read the Docs offers
