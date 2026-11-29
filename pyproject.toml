@@ -1,5 +1,5 @@
 [build-system]
-requires = ["hatchling"]
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
@@ -12,7 +12,6 @@ classifiers = [
     "Development Status :: 5 - Production/Stable",
     "Environment :: Console",
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: MIT License",
     "Natural Language :: English",
     "Operating System :: OS Independent",
     "Programming Language :: Python",
@@ -24,7 +23,8 @@ classifiers = [
 ]
 dynamic = ["version"]
 description = "Render and maintain the boilerplate of many Python and Django packages from a single metadata file."
-license = {"file" = "LICENSE.md"}
+license = "MIT"
+license-files = ["LICENSE.md"]
 requires-python = ">=3.13"
 dependencies = [
     # Rendering
@@ -41,7 +41,13 @@ package-foundry = "package_foundry.cli:app"
 dev = [
     # Linting
     "pre-commit~=4.7",
+    # Tests
+    "pytest~=9.0",
+    "pytest-mock~=3.17",
 ]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
 
 [project.urls]
 'Homepage' = 'https://github.com/beyonder-deutschland/package-foundry/'

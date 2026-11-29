@@ -151,8 +151,9 @@ METADATA = PackageMetadata(
    The rendered pytest, tox and coverage configuration runs `tests/` and measures the coverage of the module only,
    and the tests stay out of the published wheel. A Django app that only exists for the tests goes into `testapp/`
    next to it. If `tests_require_django` is `True` (the default), add a Django `settings.py` to the repository root as
-   well, because the tests run with `--ds settings`.
-8. Write the documentation. `render-templates` creates `docs/conf.py`, `docs/Makefile` and `docs/make.bat`, the
+   well, because the tests run with `--ds settings`. To keep it elsewhere, set `test_settings_module`, e.g. to
+   `"tests.settings"`.
+8. Write the documentation, or set `has_docs=False` and skip this step and the next. `render-templates` creates `docs/conf.py`, `docs/Makefile` and `docs/make.bat`, the
    content is up to you. Add at least these two files:
    - `docs/index.rst`, the start page:
      ```rst
@@ -204,10 +205,12 @@ The following fields are **optional** (defaults shown):
 | Field | Type | Default | Description |
 |-------|------|---------|-------------|
 | `min_coverage` | `float` | `100.0` | Coverage threshold the CI coverage job enforces. |
-| `license` | `str` | `LICENSE_MIT` | `LICENSE_MIT` or `LICENSE_GPL`; selects the rendered license file. |
+| `license` | `str` | `LICENSE_MIT` | `LICENSE_MIT` or `LICENSE_GPL`; selects the rendered license file and the SPDX expression in `pyproject.toml` (`MIT` or `GPL-3.0-or-later`, see `LICENSE_EXPRESSIONS`). |
 | `license_year` | `int` | current year | Copyright year in the license file. |
 | `main_branch` | `str` | `"master"` | Default branch name used in CI triggers and docs links. |
 | `tests_require_django` | `bool` | `True` | Whether the test setup needs a Django settings module. |
+| `test_settings_module` | `str` | `"settings"` | The Django settings module the tests run with (`--ds`), e.g. `"tests.settings"`. Only used if `tests_require_django` is `True`. |
+| `has_docs` | `bool` | `True` | Whether the package has Sphinx documentation on Read the Docs. With `False`, `docs/` and `.readthedocs.yaml` are not rendered (files rendered earlier stay), the README and `CONTRIBUTING.md` leave out the documentation parts and `pyproject.toml` links the README and `CHANGES.md` on GitHub instead. |
 | `github_package_name` | `str` | derived | Overrides the GitHub repo name (defaults to `package_name` with hyphens). |
 | `module_name` | `str` | derived | Overrides the importable module name (defaults to `package_name` with underscores). |
 | `optional_dependencies` | `dict[str, list[str]]` | `{}` | Extras, e.g. `{"dev": [*DEV_DEPENDENCIES]}`. The `dev` extra is what CI, tox and Read the Docs install, so `render-templates` stops if it is missing. |

@@ -51,6 +51,12 @@ READTHEDOCS_PYTHON_VERSIONS = ["3.10", "3.11", "3.12", "3.13", "3.14"]
 LICENSE_MIT = "MIT"
 LICENSE_GPL = "GPL"
 
+# SPDX license expression of each license, rendered as the PEP 639 "license" field in pyproject.toml
+LICENSE_EXPRESSIONS = {
+    LICENSE_MIT: "MIT",
+    LICENSE_GPL: "GPL-3.0-or-later",
+}
+
 DEPLOYMENT_STATUS_ALPHA = "3 - Alpha"
 DEPLOYMENT_STATUS_BETA = "4 - Beta"
 DEPLOYMENT_STATUS_STABLE = "5 - Production/Stable"

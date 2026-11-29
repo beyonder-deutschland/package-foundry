@@ -26,8 +26,10 @@ Before the pipeline can run for the first time, an admin must:
    - Fill in: Owner `{{ github_package_group }}`, Repository `{{ github_package_name }}`,
      Workflow `release.yml`, Environment `pypi`
 
+{% if has_docs %}
 ### Publish to ReadTheDocs.io
 
 - Fetch the latest changes in GitHub mirror and push them
 - Trigger new build at ReadTheDocs.io (follow instructions in admin panel at RTD) if the GitHub webhook is not yet set
   up.
+{% endif %}

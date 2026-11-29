@@ -1,5 +1,23 @@
 # Changelog
 
+**26.11.7 (2026-11-29)**
+* Added `has_docs` (default `True`). With `has_docs=False`, `render-templates` skips `docs/` and
+  `.readthedocs.yaml`, built-in and local templates alike, and leaves files rendered earlier in place. The rendered
+  README drops the documentation badge, the documentation link and the Read the Docs release steps,
+  `CONTRIBUTING.md` drops the documentation section, and `pyproject.toml` links the README and `CHANGES.md` on
+  GitHub as documentation and changelog. `READTHEDOCS_PYTHON_VERSIONS` is only checked when `has_docs` is set
+* Added `test_settings_module` (default `"settings"`), the Django settings module that tox, `run-tests` and the
+  rendered `CONTRIBUTING.md` pass to pytest via `--ds`
+* Rendered packages declare their licence as a PEP 639 SPDX expression with `license-files` instead of the licence
+  classifier. `LICENSE_GPL` renders as `GPL-3.0-or-later`. The build requires `hatchling>=1.27`. package-foundry
+  itself declares its licence the same way
+* `render-templates` stops with a hint for an unknown `license`
+* The uv cache key in the rendered CI contains the Django version, so matrix jobs that share a Python version no
+  longer race to save the same cache
+* The translation section in the rendered `CONTRIBUTING.md` is a section of its own instead of a subsection of the
+  documentation section
+* Added a test suite, which CI runs next to pre-commit
+
 **26.11.6 (2026-11-18)**
 * `render-templates` works on a new package that has only `.package-foundry/metadata.py`. The module's `__init__.py`
   is no longer required for rendering and is created afterwards

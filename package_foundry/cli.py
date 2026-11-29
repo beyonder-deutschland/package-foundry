@@ -12,6 +12,7 @@ from jinja2 import Environment, FileSystemLoader, select_autoescape
 
 from package_foundry.metadata.constants import (
     DJANGO_PYTHON_COMPATIBILITY,
+    LICENSE_EXPRESSIONS,
     LICENSE_GPL,
     READTHEDOCS_PYTHON_VERSIONS,
 )
@@ -27,6 +28,10 @@ LEGACY_NAMES = {
     "ambient_package_update": "package_foundry",
     "ambient-package-update": "package-foundry",
 }
+
+# Templates that only make sense for a package with Sphinx documentation on Read the Docs
+DOCS_TEMPLATE_DIR = "docs/"
+DOCS_TEMPLATES = {".readthedocs.yaml.tpl"}
 
 # Matches a __version__ assignment the way hatch reads it: single or double quotes, any version string
 VERSION_REGEX = re.compile(r"""^__version__\s*=\s*(["'])(?P<version>.+?)\1""", flags=re.MULTILINE)
@@ -146,6 +151,27 @@ def validate_dev_extra(*, optional_dependencies: dict[str, list[str]]) -> None:
         )
 
 
+def get_license_expression(*, license_key: str) -> str:
+    """
+    Return the SPDX license expression for the configured license, as PEP 639 expects it in pyproject.toml.
+
+    Aborts rendering for an unknown license, since there is neither an expression nor a license file to render for it.
+    """
+    if license_key not in LICENSE_EXPRESSIONS:
+        raise RuntimeError(
+            f'Unknown license "{license_key}". Use one of the LICENSE_* constants: {", ".join(LICENSE_EXPRESSIONS)}.'
+        )
+    return LICENSE_EXPRESSIONS[license_key]
+
+
+def is_docs_template(template: str) -> bool:
+    """
+    Return whether a template belongs to the Sphinx and Read the Docs setup that is skipped without documentation.
+    """
+    template = template.replace("\\", "/")
+    return template.startswith(DOCS_TEMPLATE_DIR) or template in DOCS_TEMPLATES
+
+
 def get_package_version(*, module_name: str) -> str | None:
     """
     Return the __version__ of the target package's module, or None if the module or the
@@ -179,9 +205,13 @@ def create_rendered_file(*, template: Path | str, relative_target_path: Path | s
         python_versions=metadata_dict["supported_python_versions"],
         django_versions=metadata_dict["supported_django_versions"],
     )
-    metadata_dict["readthedocs_python_version"] = get_readthedocs_python_version(
-        python_versions=metadata_dict["supported_python_versions"],
-    )
+    # Only the Read the Docs configuration needs it, and a package without documentation may support no Python
+    # version that Read the Docs offers
+    if metadata_dict["has_docs"]:
+        metadata_dict["readthedocs_python_version"] = get_readthedocs_python_version(
+            python_versions=metadata_dict["supported_python_versions"],
+        )
+    metadata_dict["license_expression"] = get_license_expression(license_key=metadata_dict["license"])
     validate_dev_extra(optional_dependencies=metadata_dict["optional_dependencies"])
 
     env = Environment(
@@ -205,6 +235,7 @@ def create_rendered_file(*, template: Path | str, relative_target_path: Path | s
         j2_template.globals["version"] = version
 
     j2_template.globals["current_year"] = datetime.now(tz=UTC).date().year
+    # The built-in templates use license_expression. Ejected templates may still render the licence classifier.
     j2_template.globals["license_label"] = (
         "GNU General Public License (GPL)" if metadata_dict["license"] == LICENSE_GPL else "MIT License"
     )
@@ -314,9 +345,21 @@ def render_templates():
     the same path, the local version takes precedence (handled by Jinja2's loader
     ordering). The LICENSE.md file is rendered separately as it is chosen conditionally
     based on the configured license type.
+
+    Without documentation (has_docs=False), the docs/ templates and the Read the Docs
+    configuration are skipped, built-in and local ones alike. Files they rendered before
+    are left in place.
     """
+    metadata_dict = get_metadata().__dict__
+
     # Collect all template files; local templates shadow built-in ones with the same path
     template_list = list(dict.fromkeys([*get_template_list(), *get_local_template_list()]))
+
+    if not metadata_dict["has_docs"]:
+        skipped_templates = [template for template in template_list if is_docs_template(template)]
+        template_list = [template for template in template_list if template not in skipped_templates]
+        for template in skipped_templates:
+            print(f"> Skipping template {template!r} because has_docs is False...")
 
     for template in template_list:
         print(f"> Found template {template!r}...")
@@ -330,7 +373,6 @@ def render_templates():
         )
 
     # The licence file is conditional, so we have to render it separately
-    metadata_dict = get_metadata().__dict__
     create_rendered_file(
         template=f"snippets/licenses/{metadata_dict['license']}.md",
         relative_target_path="LICENSE.md",
@@ -369,7 +411,7 @@ def run_tests():
     dependency_list = " ".join(f'"{d}"' for d in dependency_list)
     subprocess.call(f"pip install {dependency_list}", shell=True)
 
-    django_settings = "--ds settings " if package_data.tests_require_django else ""
+    django_settings = f"--ds {package_data.test_settings_module} " if package_data.tests_require_django else ""
     subprocess.call(f"pytest {django_settings}tests", shell=True)
 
 

@@ -59,7 +59,8 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v10.3.3
         with:
-          cache-suffix: {% raw %}${{ github.ref_type }}{% endraw %}
+          # Matrix jobs that share a Python version need their own cache key, otherwise they race to save the same one
+          cache-suffix: {% raw %}${{ github.ref_type }}-${{ matrix.django-version }}{% endraw %}
       - name: Install tox
         run: uv pip install --system tox tox-uv
       - name: Run Tests

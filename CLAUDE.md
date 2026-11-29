@@ -22,12 +22,16 @@ ruff check --fix .
 # Run pre-commit hooks on all files
 pre-commit run --all-files
 
+# Run the tests
+uv run pytest
+
 # Build distribution
 uv build
 ```
 
-This project has **no test suite** — it is intentionally untested in CI (only linting runs). The CI workflow (
-`.github/workflows/ci.yml`) only runs pre-commit.
+The tests in `tests/` render a throwaway package from a `metadata.py` written by the `package_dir` fixture
+(`tests/conftest.py`) and check the rendered files. CI (`.github/workflows/quality-gate.yml`) runs pre-commit and the
+tests.
 
 ## Architecture
 

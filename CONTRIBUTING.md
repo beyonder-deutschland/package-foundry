@@ -15,6 +15,10 @@ To install the packages, run:
 
 > uv sync --frozen --extra dev
 
+To run the tests:
+
+> uv run pytest
+
 ### Preparation and building
 
 This package uses [uv](https://github.com/astral-sh/uv) for dependency management and building.
