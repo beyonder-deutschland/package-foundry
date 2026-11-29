@@ -197,7 +197,7 @@ all rendered files. The following fields are **required** (no default value):
 | `claim` | `str` | One-line package description. Used as the `pyproject.toml` description (shown on PyPI) and as the `__init__.py` docstring. Not part of the README, which uses `readme_content.tagline` instead. |
 | `has_migrations` | `bool` | Whether the package ships Django migrations. Enables the migration-integrity CI job when `True`. |
 | `dependencies` | `list[str]` | Runtime dependencies (PEP 508 specifiers). |
-| `supported_python_versions` | `list[str]` | Python versions for the CI test matrix, e.g. `SUPPORTED_PYTHON_VERSIONS`. Every version has to appear in `DJANGO_PYTHON_COMPATIBILITY` and be supported by at least one of the `supported_django_versions`. At least one version has to be in `READTHEDOCS_PYTHON_VERSIONS`; the newest of those is used for Read the Docs builds. |
+| `supported_python_versions` | `list[str]` | Python versions for the CI test matrix, e.g. `SUPPORTED_PYTHON_VERSIONS`. Every version has to appear in `DJANGO_PYTHON_COMPATIBILITY` and be supported by at least one of the `supported_django_versions`. If `has_docs` is `True`, at least one version has to be in `READTHEDOCS_PYTHON_VERSIONS`; the newest of those is used for Read the Docs builds. |
 | `supported_django_versions` | `list[str]` | Django versions for the CI test matrix, e.g. `SUPPORTED_DJANGO_VERSIONS`. Every version has to be a key in `DJANGO_PYTHON_COMPATIBILITY`, which drives the matrix exclusions. |
 
 The following fields are **optional** (defaults shown):

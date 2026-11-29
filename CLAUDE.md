@@ -12,8 +12,8 @@ workflows, etc.).
 ## Commands
 
 ```bash
-# Install dependencies (uv includes the dev dependency group by default)
-uv sync --frozen
+# Install dependencies (uv includes the dev dependency group by default; uv.lock is not committed)
+uv sync
 
 # Lint and format
 ruff format .

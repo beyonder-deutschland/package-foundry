@@ -91,13 +91,22 @@ def test_render_without_docs_skips_local_docs_templates(package_dir):
     assert not Path("docs/index.rst").exists()
 
 
-def test_render_without_docs_needs_no_read_the_docs_python_version(package_dir):
-    # Read the Docs does not offer Python 3.15 (yet), which aborts rendering only with documentation
-    package_dir(has_docs=False, supported_python_versions=["3.15"], supported_django_versions=["6.1"])
+def test_render_without_docs_needs_no_read_the_docs_python_version(package_dir, mocker):
+    # Without any Python version offered by Read the Docs, rendering aborts only with documentation
+    mocker.patch.object(cli, "READTHEDOCS_PYTHON_VERSIONS", [])
+    package_dir(has_docs=False)
 
     cli.render_templates()
 
     assert Path("pyproject.toml").exists()
+
+
+def test_render_with_docs_needs_read_the_docs_python_version(package_dir, mocker):
+    mocker.patch.object(cli, "READTHEDOCS_PYTHON_VERSIONS", [])
+    package_dir()
+
+    with pytest.raises(RuntimeError, match="READTHEDOCS_PYTHON_VERSIONS"):
+        cli.render_templates()
 
 
 @pytest.mark.parametrize(

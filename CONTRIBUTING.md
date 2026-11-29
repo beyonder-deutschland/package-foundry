@@ -13,7 +13,9 @@ create a lockfile
 
 To install the packages, run:
 
-> uv sync --frozen --extra dev
+> uv sync
+
+This installs the `dev` dependency group as well.
 
 To run the tests:
 
