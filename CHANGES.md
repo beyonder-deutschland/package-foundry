@@ -16,7 +16,8 @@
   longer race to save the same cache
 * The translation section in the rendered `CONTRIBUTING.md` is a section of its own instead of a subsection of the
   documentation section
-* Added a test suite, which CI runs next to pre-commit
+* Added a test suite, which CI runs next to pre-commit on Python 3.13, 3.14 and 3.15
+* `run-tests` no longer adds the optional dependencies to the `dependencies` of the loaded metadata
 
 **26.11.6 (2026-11-18)**
 * `render-templates` works on a new package that has only `.package-foundry/metadata.py`. The module's `__init__.py`

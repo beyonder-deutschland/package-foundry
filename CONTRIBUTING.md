@@ -6,10 +6,7 @@ The dependencies of this package are being maintained with `uv`.
 
 > pip install -U uv
 
-To add/update/remove a package, please do so in the main `pyproject.toml`. Afterward, call the following command to
-create a lockfile
-
-> uv lock
+To add/update/remove a package, please do so in the main `pyproject.toml`.
 
 To install the packages, run:
 

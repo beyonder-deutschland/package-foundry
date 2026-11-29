@@ -165,6 +165,15 @@ def test_run_tests_uses_test_settings_module(package_dir, mocker):
     assert call.call_args_list[-1].args[0] == "pytest --ds tests.settings tests"
 
 
+def test_run_tests_leaves_metadata_dependencies_unchanged(package_dir, mocker):
+    package_dir()
+    mocker.patch.object(cli.subprocess, "call")
+
+    cli.run_tests()
+
+    assert cli.get_metadata().dependencies == []
+
+
 def test_render_uv_cache_suffix_per_django_version(package_dir):
     package_dir()
 

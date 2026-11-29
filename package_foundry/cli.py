@@ -402,7 +402,8 @@ def run_tests():
     print("Running tests")
 
     package_data = get_metadata()
-    dependency_list = package_data.dependencies
+    # A copy, so that adding the optional dependencies leaves the metadata unchanged
+    dependency_list = [*package_data.dependencies]
 
     if package_data.optional_dependencies:
         for opt_dependency in package_data.optional_dependencies.values():
