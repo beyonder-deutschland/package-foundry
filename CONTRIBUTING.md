@@ -6,14 +6,17 @@ The dependencies of this package are being maintained with `uv`.
 
 > pip install -U uv
 
-To add/update/remove a package, please do so in the main `pyproject.toml`. Afterward, call the following command to
-create a lockfile
-
-> uv lock
+To add/update/remove a package, please do so in the main `pyproject.toml`.
 
 To install the packages, run:
 
-> uv sync --frozen --extra dev
+> uv sync
+
+This installs the `dev` dependency group as well.
+
+To run the tests:
+
+> uv run pytest
 
 ### Preparation and building
 
@@ -25,7 +28,7 @@ This package uses [uv](https://github.com/astral-sh/uv) for dependency managemen
 
 - Increment version in main `__init__.py`
 
-- Create pull request / merge to "{{ main_branch }}"
+- Create pull request / merge to `main`
 
 - This project uses uv to publish to PyPI. This will create distribution files in the `dist/` directory.
 

@@ -31,6 +31,8 @@ class PackageMetadata:
     license_year: int = datetime.datetime.now(tz=datetime.UTC).year
     main_branch: str = "master"
     tests_require_django: bool = True
+    test_settings_module: str = "settings"
+    has_docs: bool = True
     github_package_name: str = None
     module_name: str | None = None
     optional_dependencies: dict[str, list[str]] = dataclasses.field(default_factory=dict)

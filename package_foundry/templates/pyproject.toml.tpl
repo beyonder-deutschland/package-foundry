@@ -1,5 +1,6 @@
 [build-system]
-requires = ["hatchling"]
+# hatchling 1.27 is the first release that supports the PEP 639 license metadata below
+requires = ["hatchling>=1.27"]
 build-backend = "hatchling.build"
 
 [project]
@@ -14,7 +15,6 @@ classifiers = [
     "Framework :: Django",{% for django_version in supported_django_versions %}
     "Framework :: Django :: {{ django_version }}",{% endfor %}
     "Intended Audience :: Developers",
-    "License :: OSI Approved :: {{ license_label }}",
     "Natural Language :: English",
     "Operating System :: OS Independent",
     "Programming Language :: Python",
@@ -24,7 +24,8 @@ classifiers = [
 ]
 dynamic = ["version"]
 description = "{{ claim }}"
-license = {"file" = "LICENSE.md"}
+license = "{{ license_expression }}"
+license-files = ["LICENSE.md"]
 requires-python = ">={{ supported_python_versions.0 }}"
 dependencies = [{% for dependency in dependencies %}
     '{{ dependency }}',{% endfor %}
@@ -41,10 +42,10 @@ scripts.{{ script_executable.name }} = "{{ script_executable.import_path }}"{% e
 
 [project.urls]
 'Homepage' = 'https://github.com/{{ github_package_group|replace("_", "-") }}/{{ github_package_name|replace("_", "-") }}/'
-'Documentation' = 'https://{{ package_name|replace("_", "-") }}.readthedocs.io/en/latest/index.html'
+{% if has_docs %}'Documentation' = 'https://{{ package_name|replace("_", "-") }}.readthedocs.io/en/latest/index.html'{% else %}'Documentation' = 'https://github.com/{{ github_package_group|replace("_", "-") }}/{{ github_package_name|replace("_", "-") }}/blob/{{ main_branch }}/README.md'{% endif %}
 'Maintained by' = '{{ maintainer.url }}'
 'Bugtracker' = 'https://github.com/{{ github_package_group|replace("_", "-") }}/{{ github_package_name|replace("_", "-") }}/issues'
-'Changelog' = 'https://{{ package_name|replace("_", "-") }}.readthedocs.io/en/latest/features/changelog.html'
+{% if has_docs %}'Changelog' = 'https://{{ package_name|replace("_", "-") }}.readthedocs.io/en/latest/features/changelog.html'{% else %}'Changelog' = 'https://github.com/{{ github_package_group|replace("_", "-") }}/{{ github_package_name|replace("_", "-") }}/blob/{{ main_branch }}/CHANGES.md'{% endif %}
 
 [tool.ruff]
 lint.select = [
@@ -201,7 +202,7 @@ runner = "uv-venv-lock-runner"
 uv_sync_locked = false
 extras = [{% for area, dependency_list in optional_dependencies.items() %}"{{ area }}", {% endfor %}]
 commands = [
-    ["pytest", "--cov={{ module_name }}", "--cov-report=term", "--cov-report=xml", {% if tests_require_django %}"--ds", "settings", {% endif %}"tests"]
+    ["pytest", "--cov={{ module_name }}", "--cov-report=term", "--cov-report=xml", {% if tests_require_django %}"--ds", "{{ test_settings_module }}", {% endif %}"tests"]
 ]
 
 {% for django_version in supported_django_versions %}[tool.tox.env.django{{ django_version|replace(".", "") }}]

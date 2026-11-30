@@ -18,12 +18,12 @@
 
 - Run tests
   ````
-  pytest {% if tests_require_django %}--ds settings {% endif %}tests
+  pytest {% if tests_require_django %}--ds {{ test_settings_module }} {% endif %}tests
   ````
 
 - Check coverage
   ````
-  coverage run -m pytest {% if tests_require_django %}--ds settings {% endif %}tests
+  coverage run -m pytest {% if tests_require_django %}--ds {{ test_settings_module }} {% endif %}tests
   coverage report -m
   ````
 
@@ -51,13 +51,15 @@ Example: run all hooks of pre-push stage
 
     pre-commit run --all-files
 
+{% if has_docs %}
 ## Update documentation
 
 - To build the documentation, run: `sphinx-build docs/ docs/_build/html/`.
 - Open `docs/_build/html/index.html` to see the documentation.
+{% endif %}
 
 {% if readme_content.uses_internationalisation %}
-### Translation files
+## Translation files
 
 If you have added custom text, make sure to wrap it in `_()` where `_` is
 gettext_lazy (`from django.utils.translation import gettext_lazy as _`).
