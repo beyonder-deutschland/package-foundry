@@ -35,6 +35,9 @@ LEGACY_NAMES = {
 DOCS_TEMPLATE_DIR = "docs/"
 DOCS_TEMPLATES = {".readthedocs.yaml.tpl"}
 
+# A release version as tox factors and "==X.*" requirements accept it, e.g. "5" or "5.0" or "5.0.13"
+RELEASE_VERSION_REGEX = re.compile(r"^\d+(\.\d+)*$")
+
 # Matches a __version__ assignment the way hatch reads it: single or double quotes, any version string
 VERSION_REGEX = re.compile(r"""^__version__\s*=\s*(["'])(?P<version>.+?)\1""", flags=re.MULTILINE)
 
@@ -157,6 +160,17 @@ def validate_test_combination(
             f"The additional test combination {combination} lists no version for "
             f"{', '.join(packages_without_versions)}."
         )
+    invalid_versions = [
+        f"{name} {version}"
+        for name, versions in combination.packages.items()
+        for version in versions
+        if not RELEASE_VERSION_REGEX.match(version)
+    ]
+    if invalid_versions:
+        raise RuntimeError(
+            f"The additional test combination {combination} lists {', '.join(invalid_versions)}. Use release "
+            f'versions such as "5.0" or "5.0.13", pre-releases and other version formats are not supported.'
+        )
 
     unsupported = [f"Python {version}" for version in combination.python if version not in python_versions] + [
         f"Django {version}" for version in combination.django if version not in django_versions
@@ -187,14 +201,18 @@ def get_test_environments(
     django_versions: list[str],
     unsupported_version_combinations: list[tuple],
     additional_test_combinations: list[TestCombination],
+    dependencies: list[str],
 ) -> tuple[list[dict], list[dict]]:
     """
     Return the tox environments and the CI test jobs.
 
-    The base environments test every supported Django version with the newest release of every other dependency
-    that the resolver picks. Each additional test combination adds environments that pin package versions on top,
-    e.g. "django52-djangocms50". All pinned versions of an environment are installed in one command, so installing a
-    package cannot move the pinned Django version afterwards.
+    The base environments test every supported Django version. Each additional test combination adds environments
+    that pin package versions on top, e.g. "django52-djangocms50".
+
+    tox first installs the package with the newest dependencies, which fit the newest Django version. Each environment
+    then installs its pinned versions together with the package's dependencies in one command, so the resolver moves
+    every dependency to the newest release that fits the pins, e.g. an older django CMS for an older Django version.
+    Installing the pins alone would leave dependencies in place that require a newer Django.
 
     Each CI job is a Python version with a tox environment. The jobs are listed explicitly instead of as a product
     with exclusions, because GitHub merges an "include" entry into an existing job with the same Python and Django
@@ -204,7 +222,7 @@ def get_test_environments(
         f"django{django_version.replace('.', '')}": {
             "name": f"django{django_version.replace('.', '')}",
             "label": f"django {django_version.replace('.', '')}",
-            "requirements": [f"Django=={django_version}.*"],
+            "requirements": [f"Django=={django_version}.*", *dependencies],
         }
         for django_version in django_versions
     }
@@ -244,6 +262,7 @@ def get_test_environments(
                     "requirements": [
                         f"Django=={django_version}.*",
                         *[f"{package}=={version}.*" for package, version in pinned_packages],
+                        *dependencies,
                     ],
                 },
             )
@@ -346,6 +365,7 @@ def create_rendered_file(*, template: Path | str, relative_target_path: Path | s
         django_versions=metadata_dict["supported_django_versions"],
         unsupported_version_combinations=metadata_dict["unsupported_version_combinations"],
         additional_test_combinations=metadata_dict["additional_test_combinations"],
+        dependencies=metadata_dict["dependencies"],
     )
     # Only the Read the Docs configuration needs it, and a package without documentation may support no Python
     # version that Read the Docs offers

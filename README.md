@@ -229,9 +229,11 @@ Useful presets live in `package_foundry.metadata.constants`: `DEV_DEPENDENCIES`,
 
 ### Additional test combinations
 
-The rendered CI and tox test every supported Django version on every Python version that Django supports. All other
-dependencies are installed in the newest version that fits, so a django CMS package is tested against the newest
-django CMS release for each Django version.
+The rendered CI and tox test every supported Django version on every Python version that Django supports. Each tox
+environment installs its Django version together with the package's `dependencies`, so every dependency is installed
+in the newest release that fits that Django version. A django CMS package is therefore tested against the newest
+django CMS release for each Django version. `uv pip check` then stops the run if the installed packages still do not
+fit together, e.g. because a dev dependency needs a newer Django.
 
 To also test older releases of a dependency, add `TestCombination` entries. Each one tests every listed Python
 version with every listed Django version and every combination of the listed package versions:
@@ -250,8 +252,11 @@ METADATA = PackageMetadata(
 This renders the tox environments `django52-djangocms50` and `django52-djangocms51`, which install
 `Django==5.2.*` together with `django-cms==5.0.*` or `django-cms==5.1.*`, and one CI job for each Python version and
 environment. Every Python and Django version of a combination has to be in `supported_python_versions` and
-`supported_django_versions`, and each pair has to be supported according to `DJANGO_PYTHON_COMPATIBILITY`, otherwise
-`render-templates` stops.
+`supported_django_versions`, and each pair has to be supported according to `DJANGO_PYTHON_COMPATIBILITY`. Package
+versions have to be release versions such as `5.0` or `5.0.13`. Otherwise `render-templates` stops.
+
+If `pyproject.toml.tpl` is ejected, take over its `tox_environments` loop from the built-in template. The CI jobs run
+the tox environments by name, so an ejected template without that loop makes every additional combination fail.
 
 ### Customizing the templates
 

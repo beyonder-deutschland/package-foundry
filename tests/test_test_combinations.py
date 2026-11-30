@@ -8,7 +8,7 @@ from package_foundry import cli
 from package_foundry.metadata.test_combination import TestCombination
 
 
-def get_test_environments(*, python_versions, django_versions, additional_test_combinations=()):
+def get_test_environments(*, python_versions, django_versions, additional_test_combinations=(), dependencies=()):
     return cli.get_test_environments(
         python_versions=python_versions,
         django_versions=django_versions,
@@ -16,6 +16,7 @@ def get_test_environments(*, python_versions, django_versions, additional_test_c
             python_versions=python_versions, django_versions=django_versions
         ),
         additional_test_combinations=list(additional_test_combinations),
+        dependencies=list(dependencies),
     )
 
 
@@ -100,6 +101,22 @@ def test_additional_combination_combines_every_package_version():
     assert environments[2]["requirements"] == ["Django==5.2.*", "django-cms==5.1.*", "djangocms-versioning==2.4.*"]
 
 
+def test_environments_install_the_dependencies_with_the_pins():
+    environments, _ = get_test_environments(
+        python_versions=["3.12"],
+        django_versions=["5.2"],
+        additional_test_combinations=[
+            TestCombination(python=["3.12"], django=["5.2"], packages={"django-cms": ["5.0"]}),
+        ],
+        dependencies=["django-cms>=4.1", "django-filer"],
+    )
+
+    assert [environment["requirements"] for environment in environments] == [
+        ["Django==5.2.*", "django-cms>=4.1", "django-filer"],
+        ["Django==5.2.*", "django-cms==5.0.*", "django-cms>=4.1", "django-filer"],
+    ]
+
+
 def test_overlapping_combinations_add_each_job_once():
     combination = TestCombination(python=["3.12"], django=["5.2"], packages={"django-cms": ["5.1"]})
 
@@ -125,6 +142,11 @@ def test_overlapping_combinations_add_each_job_once():
         (TestCombination(python=[], django=["5.2"], packages={"django-cms": ["5.1"]}), "needs at least one"),
         (TestCombination(python=["3.12"], django=["5.2"], packages={}), "needs at least one"),
         (TestCombination(python=["3.12"], django=["5.2"], packages={"django-cms": []}), "no version for django-cms"),
+        (
+            TestCombination(python=["3.12"], django=["5.2"], packages={"django-cms": ["5.1", "5.2rc1"]}),
+            "lists django-cms 5.2rc1",
+        ),
+        (TestCombination(python=["3.12"], django=["5.2"], packages={"django-cms": ["main"]}), "lists django-cms main"),
     ],
 )
 def test_invalid_combination_aborts(combination, message):
@@ -148,7 +170,10 @@ def test_render_without_additional_combinations(package_dir):
     ]
     tox = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["tool"]["tox"]
     assert tox["env_list"] == ["django52", "django60"]
-    assert tox["env"]["django52"]["commands_pre"] == [["uv", "pip", "install", "Django==5.2.*"]]
+    assert tox["env"]["django52"]["commands_pre"] == [
+        ["uv", "pip", "install", "Django==5.2.*"],
+        ["uv", "pip", "check"],
+    ]
 
 
 def test_render_with_additional_combination(package_dir):
@@ -174,9 +199,27 @@ def test_render_with_additional_combination(package_dir):
     tox = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["tool"]["tox"]
     assert tox["env_list"] == ["django52", "django52-djangocms50"]
     assert tox["env"]["django52-djangocms50"]["commands_pre"] == [
-        ["uv", "pip", "install", "Django==5.2.*", "django-cms==5.0.*"]
+        ["uv", "pip", "install", "Django==5.2.*", "django-cms==5.0.*"],
+        ["uv", "pip", "check"],
     ]
     workflow = Path(".github/workflows/quality-gate.yml").read_text(encoding="utf-8")
     assert "TOXENV: ${{ matrix.toxenv }}" in workflow
     assert "name: coverage-data-${{ matrix.python-version }}-${{ matrix.toxenv }}" in workflow
     assert "name: Python ${{ matrix.python-version }}, ${{ matrix.label }}" in workflow
+
+
+def test_render_dependencies_with_quotes_in_tox_environments(package_dir):
+    dependency = 'backports-zoneinfo; python_version < "3.9"'
+    package_dir(dependencies=["django-cms>=4.1", dependency])
+
+    cli.render_templates()
+
+    tox = tomllib.loads(Path("pyproject.toml").read_text(encoding="utf-8"))["tool"]["tox"]
+    assert tox["env"]["django52"]["commands_pre"][0] == [
+        "uv",
+        "pip",
+        "install",
+        "Django==5.2.*",
+        "django-cms>=4.1",
+        dependency,
+    ]

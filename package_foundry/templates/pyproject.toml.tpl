@@ -206,7 +206,12 @@ commands = [
 ]
 
 {% for environment in tox_environments %}[tool.tox.env.{{ environment.name }}]
-commands_pre = [["uv", "pip", "install", {% for requirement in environment.requirements %}"{{ requirement }}"{% if not loop.last %}, {% endif %}{% endfor %}]]
+# Installing the pinned versions together with the dependencies lets the resolver fit every dependency to them,
+# and "uv pip check" stops the run if the environment is still inconsistent
+commands_pre = [
+    ["uv", "pip", "install", {% for requirement in environment.requirements %}"{{ requirement|replace("\\", "\\\\")|replace('"', '\\"') }}"{% if not loop.last %}, {% endif %}{% endfor %}],
+    ["uv", "pip", "check"],
+]
 
 {% endfor %}
 
