@@ -218,6 +218,7 @@ The following fields are **optional** (defaults shown):
 | `ruff_file_based_ignore_list` | `list[RuffFilePatternIgnoredInspection]` | `[]` | Per-file-pattern ruff ignores. |
 | `script_executables` | `list[ScriptExecutable]` | `[]` | Console entry points, each `ScriptExecutable(name, import_path)`. |
 | `gitignore_list` | `list[str]` | `[]` | Extra `.gitignore` entries appended to the defaults. |
+| `additional_test_combinations` | `list[TestCombination]` | `[]` | Test runs with pinned package versions on top of the Python × Django matrix, see [Additional test combinations](#additional-test-combinations). |
 
 `ReadmeContent(tagline, content, uses_internationalisation=True)` controls the generated README: `tagline` is the
 short headline, `content` is the free-form body, and `uses_internationalisation` toggles the translation-workflow
@@ -225,6 +226,37 @@ section in `CONTRIBUTING.md`.
 
 Useful presets live in `package_foundry.metadata.constants`: `DEV_DEPENDENCIES`, `SUPPORTED_PYTHON_VERSIONS`,
 `SUPPORTED_DJANGO_VERSIONS`, `READTHEDOCS_PYTHON_VERSIONS`, the `LICENSE_*` values, and the `DEPLOYMENT_STATUS_*` classifiers.
+
+### Additional test combinations
+
+The rendered CI and tox test every supported Django version on every Python version that Django supports. Each tox
+environment installs its Django version together with the package's `dependencies`, so every dependency is installed
+in the newest release that fits that Django version. A django CMS package is therefore tested against the newest
+django CMS release for each Django version. `uv pip check` then stops the run if the installed packages still do not
+fit together, e.g. because a dev dependency needs a newer Django.
+
+To also test older releases of a dependency, add `TestCombination` entries. Each one tests every listed Python
+version with every listed Django version and every combination of the listed package versions:
+
+```python
+from package_foundry.metadata.test_combination import TestCombination
+
+METADATA = PackageMetadata(
+    # ...
+    additional_test_combinations=[
+        TestCombination(python=["3.12"], django=["5.2"], packages={"django-cms": ["5.0", "5.1"]}),
+    ],
+)
+```
+
+This renders the tox environments `django52-djangocms50` and `django52-djangocms51`, which install
+`Django==5.2.*` together with `django-cms==5.0.*` or `django-cms==5.1.*`, and one CI job for each Python version and
+environment. Every Python and Django version of a combination has to be in `supported_python_versions` and
+`supported_django_versions`, and each pair has to be supported according to `DJANGO_PYTHON_COMPATIBILITY`. Package
+versions have to be release versions such as `5.0` or `5.0.13`. Otherwise `render-templates` stops.
+
+If `pyproject.toml.tpl` is ejected, take over its `tox_environments` loop from the built-in template. The CI jobs run
+the tox environments by name, so an ejected template without that loop makes every additional combination fail.
 
 ### Customizing the templates
 

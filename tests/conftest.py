@@ -20,7 +20,6 @@ METADATA = PackageMetadata(
     authors=[PackageAuthor(name="Beyonder GmbH", email="hello@beyonder.eu")],
     maintainer=PackageMaintainer(name="Beyonder GmbH", url="https://beyonder.de/", email="hello@beyonder.eu"),
     readme_content=ReadmeContent(tagline="Ponies", content="Ponies."),
-    dependencies=[],
     has_migrations=False,
     optional_dependencies={{"dev": [*DEV_DEPENDENCIES]}},
     {fields}
@@ -28,6 +27,7 @@ METADATA = PackageMetadata(
 """
 
 DEFAULT_FIELDS = {
+    "dependencies": [],
     "supported_python_versions": ["3.12", "3.13"],
     "supported_django_versions": ["5.2"],
 }

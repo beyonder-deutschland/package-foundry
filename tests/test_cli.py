@@ -174,11 +174,9 @@ def test_run_tests_leaves_metadata_dependencies_unchanged(package_dir, mocker):
     assert cli.get_metadata().dependencies == []
 
 
-def test_render_uv_cache_suffix_per_django_version(package_dir):
+def test_render_uv_cache_suffix_per_tox_environment(package_dir):
     package_dir()
 
     cli.render_templates()
 
-    assert "cache-suffix: ${{ github.ref_type }}-${{ matrix.django-version }}" in read(
-        ".github/workflows/quality-gate.yml"
-    )
+    assert "cache-suffix: ${{ github.ref_type }}-${{ matrix.toxenv }}" in read(".github/workflows/quality-gate.yml")
